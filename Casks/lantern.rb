@@ -1,6 +1,6 @@
 cask "lantern" do
-  version "0.3.16"
-  sha256 "82e3c3651e7fecbf45950638ea09de22961467d1828a5efc42da161da76edae0"
+  version "3.16.1"
+  sha256 "ecb8c561878bec90b2a40eff89e62d7970bc4318ba08e7b5850caea83a83ca4e"
 
   url "https://github.com/snacbot/lantern-releases/releases/download/mac-v#{version}/Lantern-#{version}.dmg"
   name "Lantern"
