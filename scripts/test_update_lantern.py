@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from update_lantern import FEED, REPO, update
+from update_lantern import FEED, REPO, feed_url, update
 
 
 class UpdateTests(unittest.TestCase):
@@ -44,6 +44,23 @@ class UpdateTests(unittest.TestCase):
         self.assertTrue(update(self.cask, self.fetch))
         self.assertIn('version "0.3.0"', self.cask.read_text())
         self.assertFalse(update(self.cask, self.fetch))
+
+    def test_release_repo_push_uses_the_exact_appcast_commit(self):
+        env = dict(GITHUB_REPOSITORY='snacbot/lantern-releases', GITHUB_EVENT_NAME='push',
+                   GITHUB_REF='refs/heads/main', GITHUB_SHA='b' * 40)
+        pinned = FEED.replace('/main/', '/' + 'b' * 40 + '/')
+        self.assertEqual(feed_url(env), pinned)
+
+        def fetch(url):
+            self.assertNotEqual(url, FEED)
+            return self.fetch(FEED if url == pinned else url)
+
+        self.assertTrue(update(self.cask, fetch, feed=feed_url(env)))
+        self.assertEqual(feed_url(dict(env, GITHUB_EVENT_NAME='release')), FEED)
+        self.assertEqual(feed_url(dict(env, GITHUB_REPOSITORY='snacbot/homebrew-tap')), FEED)
+        self.assertEqual(feed_url({}), FEED)
+        with self.assertRaises(ValueError):
+            feed_url(dict(env, GITHUB_SHA='../invalid'))
 
     def test_draft(self):
         self.release['draft'] = True

@@ -26,8 +26,21 @@ def version_tuple(version):
     return tuple(map(int, version.split('.')))
 
 
-def update(cask, fetch=read):
-    items = ET.fromstring(fetch(FEED)).findall('./channel/item')
+def feed_url(env):
+    # The branch URL can still serve the previous appcast just after a push.
+    # A release event's SHA belongs to the tag, which may predate its feed.
+    if (env.get('GITHUB_REPOSITORY') == 'snacbot/lantern-releases'
+            and env.get('GITHUB_EVENT_NAME') == 'push'
+            and env.get('GITHUB_REF') == 'refs/heads/main'):
+        sha = env.get('GITHUB_SHA', '')
+        if not re.fullmatch(r'[0-9a-f]{40}', sha):
+            raise ValueError('Missing or invalid release feed commit')
+        return FEED.replace('/main/', f'/{sha}/')
+    return FEED
+
+
+def update(cask, fetch=read, feed=FEED):
+    items = ET.fromstring(fetch(feed)).findall('./channel/item')
     if not items:
         raise ValueError('Mac feed contains no releases')
     item = max(items, key=lambda entry: int(entry.findtext(SPARKLE + 'version')))
@@ -73,4 +86,4 @@ def update(cask, fetch=read):
 
 
 if __name__ == '__main__':
-    update(Path(__file__).resolve().parents[1] / 'Casks/lantern.rb')
+    update(Path(__file__).resolve().parents[1] / 'Casks/lantern.rb', feed=feed_url(os.environ))
